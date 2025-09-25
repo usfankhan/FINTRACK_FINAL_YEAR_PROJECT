@@ -78,11 +78,11 @@ export function BudgetGoals({
                         isOverBudget ? 'text-destructive' : 'text-foreground'
                       )}
                     >
-                      ${spent.toFixed(2)}
+                      ₹{spent.toFixed(2)}
                     </span>
                     <span className="text-muted-foreground">
                       {' '}
-                      / ${budget.limit.toFixed(2)}
+                      / ₹{budget.limit.toFixed(2)}
                     </span>
                   </div>
                 </div>

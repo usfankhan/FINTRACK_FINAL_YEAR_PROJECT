@@ -54,7 +54,7 @@ export default function BudgetsPage() {
 
     toast({
       title: 'Budget Updated',
-      description: `Your budget for ${editingBudget.category} has been set to $${newLimit}.`,
+      description: `Your budget for ${editingBudget.category} has been set to ₹${newLimit}.`,
     });
     setEditingBudget(null);
   };
@@ -102,7 +102,7 @@ export default function BudgetsPage() {
                                 <div className="grid gap-4 py-4">
                                     <div className="grid grid-cols-4 items-center gap-4">
                                         <Label htmlFor="limit" className="text-right">
-                                            Limit ($)
+                                            Limit (₹)
                                         </Label>
                                         <Input
                                             id="limit"
@@ -125,7 +125,7 @@ export default function BudgetsPage() {
                         </Dialog>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-3xl font-bold">${budget.limit.toFixed(2)}</div>
+                        <div className="text-3xl font-bold">₹{budget.limit.toFixed(2)}</div>
                         <p className="text-xs text-muted-foreground">Monthly Limit</p>
                     </CardContent>
                 </Card>

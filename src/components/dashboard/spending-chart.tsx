@@ -144,9 +144,9 @@ export function SpendingChart({
                 {activeCategory ? activeCategory : 'Total Spent'}
               </div>
               <div className="text-2xl font-bold">
-                {new Intl.NumberFormat('en-US', {
+                {new Intl.NumberFormat('en-IN', {
                   style: 'currency',
-                  currency: 'USD',
+                  currency: 'INR',
                 }).format(
                   activeCategory
                     ? chartData.find(d => d.name === activeCategory)?.value || 0
@@ -175,9 +175,9 @@ export function SpendingChart({
                   <span>{entry.name}</span>
                 </div>
                 <div className="font-medium">
-                  {new Intl.NumberFormat('en-US', {
+                  {new Intl.NumberFormat('en-IN', {
                     style: 'currency',
-                    currency: 'USD',
+                    currency: 'INR',
                   }).format(entry.value)}
                 </div>
               </div>

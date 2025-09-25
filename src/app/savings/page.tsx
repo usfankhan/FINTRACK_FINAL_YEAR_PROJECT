@@ -272,7 +272,7 @@ export default function SavingsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-4xl font-bold text-green-600">
-                        ${totalSavings.toFixed(2)}
+                        ₹{totalSavings.toFixed(2)}
                     </div>
                 </CardContent>
             </Card>
@@ -283,7 +283,7 @@ export default function SavingsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-4xl font-bold">
-                        ${totalBudget.toFixed(2)}
+                        ₹{totalBudget.toFixed(2)}
                     </div>
                 </CardContent>
             </Card>
@@ -294,7 +294,7 @@ export default function SavingsPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-4xl font-bold text-red-600">
-                        ${totalSpent.toFixed(2)}
+                        ₹{totalSpent.toFixed(2)}
                     </div>
                 </CardContent>
             </Card>

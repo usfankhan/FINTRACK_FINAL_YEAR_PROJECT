@@ -137,7 +137,7 @@ export default function OnboardingPage() {
                       name={`budgets.${index}.limit`}
                       render={({ field }) => (
                         <FormItem className="flex-1">
-                          <FormLabel>Limit ($)</FormLabel>
+                          <FormLabel>Limit (₹)</FormLabel>
                           <FormControl>
                             <Input type="number" placeholder="e.g., 400" {...field} />
                           </FormControl>

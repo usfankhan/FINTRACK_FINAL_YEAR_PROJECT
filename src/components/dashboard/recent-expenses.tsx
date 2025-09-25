@@ -56,7 +56,7 @@ export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
                   {formatDate(expense.date)}
                 </TableCell>
                 <TableCell className="text-right">
-                  ${expense.amount.toFixed(2)}
+                  ₹{expense.amount.toFixed(2)}
                 </TableCell>
               </TableRow>
             ))}

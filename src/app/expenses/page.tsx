@@ -107,7 +107,7 @@ export default function ExpensesPage() {
                             {formatDate(expense.date)}
                             </TableCell>
                             <TableCell className="text-right">
-                            ${expense.amount.toFixed(2)}
+                            ₹{expense.amount.toFixed(2)}
                             </TableCell>
                              <TableCell className="text-right">
                                 <AlertDialog>

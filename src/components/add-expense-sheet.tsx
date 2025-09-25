@@ -138,7 +138,7 @@ export function AddExpenseSheet() {
     
     toast({
       title: 'Expense Added!',
-      description: `${values.description} for $${values.amount} has been logged.`,
+      description: `${values.description} for ₹${values.amount} has been logged.`,
     });
     setIsOpen(false);
     form.reset();
