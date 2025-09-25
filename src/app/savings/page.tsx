@@ -5,6 +5,65 @@ import { collection, query } from 'firebase/firestore';
 import type { Expense, Budget } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
+import { useState } from 'react';
+
+
+function InvestmentComparison() {
+    const [data] = useState([
+        {
+          name: "WAAREEENER Stock (NSE)",
+          return: "≈ 25% (est. 1Y)",
+          pros: "High growth potential, strong fundamentals",
+          cons: "Volatile, risky, depends on market"
+        },
+        {
+          name: "Gold Investment",
+          return: "≈ 9-10% (avg 1Y)",
+          pros: "Safe-haven asset, hedge against inflation",
+          cons: "Moderate growth, storage/ETF charges"
+        },
+        {
+          name: "Savings Account",
+          return: "≈ 2.5-3% (per year)",
+          pros: "Very safe, highly liquid",
+          cons: "Low returns, inflation eats value"
+        }
+      ]);
+
+    return (
+        <div className="pt-8">
+            <h2 className="text-2xl font-bold tracking-tight mb-4">
+                💰 Investment Strategy Comparison
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+            {data.map((item, index) => (
+              <Card key={index} className="hover:shadow-lg transition">
+                <CardHeader>
+                    <CardTitle className="text-xl">{item.name}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-green-600 font-bold text-lg mb-3">
+                        Return: {item.return}
+                    </p>
+                    <div className="space-y-2">
+                        <p className="text-muted-foreground">
+                            <strong>✅ Pros:</strong> {item.pros}
+                        </p>
+                        <p className="text-muted-foreground">
+                            <strong>⚠️ Cons:</strong> {item.cons}
+                        </p>
+                    </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <footer className="mt-6 text-center text-muted-foreground text-sm">
+            <p>📊 Data sources: Google Finance, Gold Price Index, RBI Bank Rates</p>
+          </footer>
+        </div>
+    );
+}
+
 
 export default function SavingsPage() {
     const { user } = useUser();
@@ -84,6 +143,9 @@ export default function SavingsPage() {
                  <Progress value={savingsPercentage} className="h-4" />
             </CardContent>
         </Card>
+
+        <InvestmentComparison />
+
       </div>
     </DashboardLayout>
   );
