@@ -1,3 +1,4 @@
+
 'use client';
 import type { ReactNode } from 'react';
 import {
@@ -9,6 +10,9 @@ import {
   ShoppingCart,
   Users,
   LogOut,
+  Camera,
+  Settings,
+  HelpCircle,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -35,6 +39,14 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Logo from './logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useAuth, useUser } from '@/firebase';
+import React, { useRef } from 'react';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { updateProfile } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase/provider';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useToast } from '@/hooks/use-toast';
+
 
 const navItems = [
   { href: '/', icon: Home, label: 'Dashboard' },
@@ -50,10 +62,48 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const { user } = useUser();
   const router = useRouter();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleLogout = async () => {
     await auth.signOut();
     router.push('/login');
+  };
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    try {
+      const storage = getStorage();
+      const storageRef = ref(storage, `profilePictures/${user.uid}`);
+      await uploadBytes(storageRef, file);
+      const photoURL = await getDownloadURL(storageRef);
+
+      await updateProfile(user, { photoURL });
+
+      const userDocRef = doc(firestore, 'users', user.uid);
+      setDocumentNonBlocking(userDocRef, { photoURL }, { merge: true });
+
+      toast({
+        title: 'Success',
+        description: 'Profile picture updated successfully.',
+      });
+      // Force a re-render or state update if necessary to show the new picture
+      router.refresh(); 
+    } catch (error) {
+      console.error("Error updating profile picture:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update profile picture.',
+      });
+    }
   };
 
   return (
@@ -72,7 +122,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary ${pathname === item.href ? 'bg-muted text-primary' : ''}`}
                   aria-current={pathname === item.href ? 'page' : undefined}
                 >
                   <item.icon className="h-4 w-4" />
@@ -116,16 +166,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               <nav className="grid gap-2 text-lg font-medium">
                 <Link
                   href="#"
-                  className="flex items-center gap-2 text-lg font-semibold"
+                  className="flex items-center gap-2 text-lg font-semibold mb-4"
                 >
                   <Logo />
-                  <span className="sr-only">FinTrack</span>
+                  <span className="font-headline">FinTrack</span>
                 </Link>
                 {navItems.map(item => (
                   <Link
                     key={item.label}
                     href={item.href}
-                    className="mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground"
+                    className={`mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground ${pathname === item.href ? 'bg-muted text-foreground' : ''}`}
                   >
                     <item.icon className="h-5 w-5" />
                     {item.label}
@@ -166,8 +216,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user?.email || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Settings</DropdownMenuItem>
-              <DropdownMenuItem>Support</DropdownMenuItem>
+               <DropdownMenuItem onSelect={handleAvatarClick}>
+                <Camera className="mr-2 h-4 w-4" />
+                Change Picture
+              </DropdownMenuItem>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+                accept="image/*"
+              />
+              <DropdownMenuItem>
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <HelpCircle className="mr-2 h-4 w-4" />
+                Support
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
