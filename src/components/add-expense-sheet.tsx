@@ -44,6 +44,10 @@ import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { processReceiptImage } from '@/lib/actions';
+import { useFirestore, useUser } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Timestamp } from 'firebase/firestore';
 
 const formSchema = z.object({
   description: z.string().min(2, {
@@ -59,6 +63,8 @@ export function AddExpenseSheet() {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -97,7 +103,6 @@ export function AddExpenseSheet() {
         if (!isNaN(parsedDate.getTime())) {
           form.setValue('date', parsedDate);
         }
-        // AI may not provide a description, so we can leave it blank or use a placeholder
         form.setValue('description', 'Scanned Receipt');
 
       } else {
@@ -109,12 +114,28 @@ export function AddExpenseSheet() {
       }
     });
 
-    // Reset file input
     event.target.value = '';
   };
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Not Authenticated',
+        description: 'You must be logged in to add an expense.',
+      });
+      return;
+    }
+
+    const expenseData = {
+      ...values,
+      date: Timestamp.fromDate(values.date),
+      userId: user.uid,
+    };
+
+    const expensesCollectionRef = collection(firestore, 'users', user.uid, 'expenses');
+    addDocumentNonBlocking(expensesCollectionRef, expenseData);
+    
     toast({
       title: 'Expense Added!',
       description: `${values.description} for $${values.amount} has been logged.`,

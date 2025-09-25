@@ -5,6 +5,7 @@ type OverviewData = {
   totalBudget: number;
   totalSpent: number;
   moneySaved: number;
+  transactionCount: number;
 };
 
 export function OverviewCards({ data }: { data: OverviewData }) {
@@ -35,7 +36,7 @@ export function OverviewCards({ data }: { data: OverviewData }) {
     },
     {
       title: 'Spending transactions',
-      value: '+1,234',
+      value: `+${data.transactionCount}`,
       icon: DollarSign,
       description: 'Number of transactions this month',
     },

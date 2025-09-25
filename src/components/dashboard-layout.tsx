@@ -1,16 +1,18 @@
+'use client';
 import type { ReactNode } from 'react';
 import {
   Bell,
   Home,
   LineChart,
   Package,
-  Package2,
+  PiggyBank,
   ShoppingCart,
   Users,
+  LogOut,
 } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,29 +29,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Logo from './logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import {
-  TooltipProvider,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from './ui/tooltip';
+import { useAuth, useUser } from '@/firebase';
 
 const navItems = [
-  { href: '#', icon: Home, label: 'Dashboard' },
-  { href: '#', icon: ShoppingCart, label: 'Expenses' },
-  { href: '#', icon: Package, label: 'Budgets' },
-  { href: '#', icon: Users, label: 'Goals' },
-  { href: '#', icon: LineChart, label: 'Analytics' },
+  { href: '/', icon: Home, label: 'Dashboard' },
+  { href: '/expenses', icon: ShoppingCart, label: 'Expenses' },
+  { href: '/budgets', icon: Package, label: 'Budgets' },
+  { href: '/goals', icon: PiggyBank, label: 'Goals' },
+  { href: '/analytics', icon: LineChart, label: 'Analytics' },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+  const pathname = usePathname();
+  const auth = useAuth();
+  const { user } = useUser();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -67,8 +72,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary aria-[current=page]:bg-muted aria-[current=page]:text-primary"
-                  aria-current={item.label === 'Dashboard' ? 'page' : undefined}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary"
+                  aria-current={pathname === item.href ? 'page' : undefined}
                 >
                   <item.icon className="h-4 w-4" />
                   {item.label}
@@ -103,7 +108,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 size="icon"
                 className="shrink-0 md:hidden"
               >
-                <Package2 className="h-5 w-5" />
+                <Package className="h-5 w-5" />
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
@@ -151,24 +156,23 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
-                {userAvatar ? (
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={userAvatar.imageUrl} alt="User Avatar" />
-                    <AvatarFallback>U</AvatarFallback>
-                  </Avatar>
-                ) : (
-                  <Users className="h-5 w-5" />
-                )}
+                <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.photoURL || userAvatar?.imageUrl} alt="User Avatar" />
+                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
                 <span className="sr-only">Toggle user menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>{user?.email || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Settings</DropdownMenuItem>
               <DropdownMenuItem>Support</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Logout</DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>

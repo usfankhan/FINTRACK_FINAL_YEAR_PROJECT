@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase/firestore";
+
 export const categories = [
   'Groceries',
   'Dining',
@@ -15,10 +17,11 @@ export type Expense = {
   amount: number;
   category: Category;
   description: string;
-  date: string; // ISO string
+  date: Timestamp;
 };
 
 export type Budget = {
+  id: string;
   category: Category;
   limit: number;
 };

@@ -18,6 +18,13 @@ import { Badge } from '../ui/badge';
 import { format } from 'date-fns';
 
 export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
+  const formatDate = (date: any) => {
+    if (date && typeof date.toDate === 'function') {
+      return format(date.toDate(), 'MMM dd, yyyy');
+    }
+    return 'Invalid Date';
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -46,7 +53,7 @@ export function RecentExpenses({ expenses }: { expenses: Expense[] }) {
                   <Badge variant="outline">{expense.category}</Badge>
                 </TableCell>
                 <TableCell>
-                  {format(new Date(expense.date), 'MMM dd, yyyy')}
+                  {formatDate(expense.date)}
                 </TableCell>
                 <TableCell className="text-right">
                   ${expense.amount.toFixed(2)}

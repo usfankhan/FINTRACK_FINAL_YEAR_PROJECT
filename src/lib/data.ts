@@ -1,5 +1,8 @@
 import type { Budget, Expense } from './types';
 
+// This file now contains only mock data for reference, but is not used in the app.
+// The app now fetches data from Firestore.
+
 const expenses: Expense[] = [
   { id: '1', amount: 60.25, category: 'Groceries', description: 'Weekly groceries', date: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
   { id: '2', amount: 25.50, category: 'Dining', description: 'Lunch with colleagues', date: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
@@ -22,23 +25,3 @@ const budgets: Budget[] = [
   { category: 'Shopping', limit: 250 },
   { category: 'Other', limit: 100 },
 ];
-
-export async function getExpenses(): Promise<Expense[]> {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 100));
-  return expenses;
-}
-
-export async function getBudgets(): Promise<Budget[]> {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 100));
-  return budgets;
-}
-
-export async function getOverviewData() {
-    const totalBudget = budgets.reduce((sum, budget) => sum + budget.limit, 0);
-    const totalSpent = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-    const moneySaved = totalBudget - totalSpent;
-
-    return { totalBudget, totalSpent, moneySaved };
-}
