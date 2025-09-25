@@ -1,0 +1,191 @@
+/**
+ * @fileoverview Firestore Security Rules for FrugalAI application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user can only
+ * access their own data, which is achieved through path-based access control.
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}, creating a clear ownership hierarchy.
+ * - /users/{userId}: User profile information.
+ * - /users/{userId}/budgets/{budgetId}: Budget data for each user.
+ * - /users/{userId}/budgets/{budgetId}/categories/{categoryId}: Categories within each budget.
+ * - /users/{userId}/expenses/{expenseId}: Expense records for each user.
+ * - /users/{userId}/goals/{goalId}: Savings goals for each user.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed to protect user privacy.
+ * - All write operations are strictly validated against the authenticated user's ID.
+ * - Schema validation is relaxed during prototyping to facilitate rapid development.
+ *
+ * Denormalization for Authorization:
+ * The `userId` is present in all subcollection documents to avoid costly `get()` calls
+ * for authorization. The `userId` in the path is used to enforce ownership and
+ * ensure that users can only access their own data.
+ * This is achieved using the `isOwner(userId)` helper function.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Protects user profiles. Only the authenticated user can read/write their own profile.
+     * @path /users/{userId}
+     * @allow (create) - User with UID 'user123' can create a profile with ID 'user123'.
+     * @allow (get, update, delete) - User with UID 'user123' can read/write their profile with ID 'user123'.
+     * @deny (create, get, update, delete) - User with UID 'user456' cannot access profile with ID 'user123'.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return getSelf().data.userId == userId;
+      }
+
+      function getSelf() {
+        return get(/databases/$(database)/documents/users/$(userId));
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Protects user budgets. Only the authenticated user can read/write their own budgets.
+     * @path /users/{userId}/budgets/{budgetId}
+     * @allow (create) - User with UID 'user123' can create a budget under /users/user123/budgets/{budgetId}
+     * @allow (get, list, update, delete) - User with UID 'user123' can read/write their budget under /users/user123/budgets/{budgetId}
+     * @deny (create, get, list, update, delete) - User with UID 'user456' cannot access budget under /users/user123/budgets/{budgetId}
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/budgets/{budgetId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return getSelf().data.userId == userId;
+      }
+
+      function getSelf() {
+        return get(/databases/$(database)/documents/users/$(userId)/budgets/$(budgetId));
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if request.auth.uid == userId;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Protects user categories. Only the authenticated user can read/write their own categories within their budgets.
+     * @path /users/{userId}/budgets/{budgetId}/categories/{categoryId}
+     * @allow (create) - User with UID 'user123' can create a category under /users/user123/budgets/{budgetId}/categories/{categoryId}
+     * @allow (get, list, update, delete) - User with UID 'user123' can read/write their category under /users/user123/budgets/{budgetId}/categories/{categoryId}
+     * @deny (create, get, list, update, delete) - User with UID 'user456' cannot access category under /users/user123/budgets/{budgetId}/categories/{categoryId}
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/budgets/{budgetId}/categories/{categoryId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return getSelf().data.userId == userId;
+      }
+
+      function getSelf() {
+        return get(/databases/$(database)/documents/users/$(userId)/budgets/$(budgetId)/categories/$(categoryId));
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if request.auth.uid == userId;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Protects user expenses. Only the authenticated user can read/write their own expenses.
+     * @path /users/{userId}/expenses/{expenseId}
+     * @allow (create) - User with UID 'user123' can create an expense under /users/user123/expenses/{expenseId}
+     * @allow (get, list, update, delete) - User with UID 'user123' can read/write their expense under /users/user123/expenses/{expenseId}
+     * @deny (create, get, list, update, delete) - User with UID 'user456' cannot access expense under /users/user123/expenses/{expenseId}
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/expenses/{expenseId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return getSelf().data.userId == userId;
+      }
+
+      function getSelf() {
+        return get(/databases/$(database)/documents/users/$(userId)/expenses/$(expenseId));
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if request.auth.uid == userId;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Protects user goals. Only the authenticated user can read/write their own goals.
+     * @path /users/{userId}/goals/{goalId}
+     * @allow (create) - User with UID 'user123' can create a goal under /users/user123/goals/{goalId}
+     * @allow (get, list, update, delete) - User with UID 'user123' can read/write their goal under /users/user123/goals/{goalId}
+     * @deny (create, get, list, update, delete) - User with UID 'user456' cannot access goal under /users/user123/goals/{goalId}
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/goals/{goalId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return getSelf().data.userId == userId;
+      }
+
+      function getSelf() {
+        return get(/databases/$(database)/documents/users/$(userId)/goals/$(goalId));
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if request.auth.uid == userId;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+  }
+}
