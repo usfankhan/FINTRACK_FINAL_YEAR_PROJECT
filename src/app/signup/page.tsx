@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -63,6 +64,7 @@ export default function SignupPage() {
       if (user) {
         const userDocRef = doc(firestore, 'users', user.uid);
         const userData = {
+            id: user.uid,
             email: values.email,
             salary: values.salary,
             totalBudget: values.totalBudget,
