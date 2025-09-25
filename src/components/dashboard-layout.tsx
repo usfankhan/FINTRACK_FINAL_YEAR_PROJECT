@@ -13,6 +13,7 @@ import {
   Camera,
   Settings,
   HelpCircle,
+  Landmark,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -52,8 +53,7 @@ const navItems = [
   { href: '/', icon: Home, label: 'Dashboard' },
   { href: '/expenses', icon: ShoppingCart, label: 'Expenses' },
   { href: '/budgets', icon: Package, label: 'Budgets' },
-  { href: '/goals', icon: PiggyBank, label: 'Goals' },
-  { href: '/analytics', icon: LineChart, label: 'Analytics' },
+  { href: '/savings', icon: Landmark, label: 'Savings' },
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
