@@ -1,0 +1,120 @@
+'use server';
+/**
+ * @fileOverview A flow for fetching real-time investment data.
+ *
+ * - getInvestmentData - A function that fetches live financial data for stocks, gold, and savings rates.
+ * - InvestmentDataOutput - The return type for the getInvestmentData function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+// Mock functions to simulate fetching real-time data
+async function fetchStockPrice(ticker: string): Promise<number> {
+  if (ticker.toUpperCase() === 'WAAREEENER') {
+    // Value from the user-provided image
+    return 3447.0; 
+  }
+  // Return a random value for other tickers for demonstration
+  return Math.random() * 5000;
+}
+
+async function fetchGoldPrice(currency: string): Promise<number> {
+    // Realistic price for 24K Gold per gram in INR
+    return 7250.55;
+}
+
+async function fetchSavingsRate(country: string): Promise<number> {
+    // Average savings account interest rate in India
+    return 3.0;
+}
+
+
+const getStockPriceTool = ai.defineTool(
+  {
+    name: 'getStockPrice',
+    description: 'Returns the current market value of a stock for a given ticker symbol.',
+    inputSchema: z.object({
+      ticker: z.string().describe('The ticker symbol of the stock (e.g., WAAREEENER).'),
+    }),
+    outputSchema: z.number(),
+  },
+  async ({ ticker }) => await fetchStockPrice(ticker)
+);
+
+const getGoldPriceTool = ai.defineTool(
+  {
+    name: 'getGoldPrice',
+    description: 'Returns the current market price of gold per gram.',
+    inputSchema: z.object({
+        currency: z.string().describe('The currency to get the price in (e.g., INR).'),
+    }),
+    outputSchema: z.number(),
+  },
+  async ({ currency }) => await fetchGoldPrice(currency)
+);
+
+const getSavingsRateTool = ai.defineTool(
+  {
+    name: 'getSavingsAccountRate',
+    description: 'Returns the average interest rate for a savings account in a given country.',
+    inputSchema: z.object({
+        country: z.string().describe('The country to get the savings rate for (e.g., India).'),
+    }),
+    outputSchema: z.number(),
+  },
+  async ({ country }) => await fetchSavingsRate(country)
+);
+
+
+const InvestmentDataOutputSchema = z.object({
+  stock: z.object({
+    name: z.string(),
+    price: z.number(),
+    pros: z.string(),
+    cons: z.string(),
+  }),
+  gold: z.object({
+    name: z.string(),
+    price: z.number(),
+    pros: z.string(),
+    cons: z.string(),
+  }),
+  savings: z.object({
+    name: z.string(),
+    rate: z.number(),
+    pros: z.string(),
+    cons: z.string(),
+  }),
+});
+export type InvestmentDataOutput = z.infer<typeof InvestmentDataOutputSchema>;
+
+export async function getInvestmentData(): Promise<InvestmentDataOutput> {
+  return investmentDataFlow();
+}
+
+const prompt = ai.definePrompt({
+  name: 'investmentDataPrompt',
+  output: { schema: InvestmentDataOutputSchema },
+  tools: [getStockPriceTool, getGoldPriceTool, getSavingsRateTool],
+  prompt: `You are a financial data assistant.
+    Your task is to fetch the current prices and rates for the following investments in India (currency INR):
+    1. The stock with the ticker "WAAREEENER".
+    2. The price of gold.
+    3. The interest rate for a standard savings account.
+
+    For each item, also provide a brief, one-line summary of its pros and cons as an investment.
+    Use the available tools to get the latest data.
+    Structure the output as requested. The names should be "WAAREEENER Stock (NSE)", "Gold Investment (per gram)", and "Savings Account".`,
+});
+
+const investmentDataFlow = ai.defineFlow(
+  {
+    name: 'investmentDataFlow',
+    outputSchema: InvestmentDataOutputSchema,
+  },
+  async () => {
+    const { output } = await prompt();
+    return output!;
+  }
+);

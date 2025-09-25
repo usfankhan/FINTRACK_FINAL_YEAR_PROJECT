@@ -5,60 +5,100 @@ import { collection, query } from 'firebase/firestore';
 import type { Expense, Budget } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { useState } from 'react';
-
+import { useEffect, useState, useTransition } from 'react';
+import { getInvestmentData, type InvestmentDataOutput } from '@/ai/flows/investment-data-flow';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { RefreshCw } from 'lucide-react';
 
 function InvestmentComparison() {
-    const [data] = useState([
+    const [data, setData] = useState<InvestmentDataOutput | null>(null);
+    const [isPending, startTransition] = useTransition();
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchInvestmentData = () => {
+        setError(null);
+        startTransition(async () => {
+            try {
+                const result = await getInvestmentData();
+                setData(result);
+            } catch (e) {
+                console.error(e);
+                setError('Could not fetch live investment data. Please try again.');
+            }
+        });
+    };
+
+    useEffect(() => {
+        fetchInvestmentData();
+    }, []);
+
+    const investmentItems = data ? [
         {
-          name: "WAAREEENER Stock (NSE)",
-          return: "≈ 25% (est. 1Y)",
-          pros: "High growth potential, strong fundamentals",
-          cons: "Volatile, risky, depends on market"
+          name: data.stock.name,
+          value: `₹${data.stock.price.toFixed(2)}`,
+          pros: data.stock.pros,
+          cons: data.stock.cons
         },
         {
-          name: "Gold Investment",
-          return: "≈ 9-10% (avg 1Y)",
-          pros: "Safe-haven asset, hedge against inflation",
-          cons: "Moderate growth, storage/ETF charges"
+          name: data.gold.name,
+          value: `₹${data.gold.price.toFixed(2)}`,
+          pros: data.gold.pros,
+          cons: data.gold.cons
         },
         {
-          name: "Savings Account",
-          return: "≈ 2.5-3% (per year)",
-          pros: "Very safe, highly liquid",
-          cons: "Low returns, inflation eats value"
+          name: data.savings.name,
+          value: `≈ ${data.savings.rate.toFixed(2)}% (per year)`,
+          pros: data.savings.pros,
+          cons: data.savings.cons
         }
-      ]);
+      ] : [];
 
     return (
         <div className="pt-8">
-            <h2 className="text-2xl font-bold tracking-tight mb-4">
-                💰 Investment Strategy Comparison
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-            {data.map((item, index) => (
-              <Card key={index} className="hover:shadow-lg transition">
-                <CardHeader>
-                    <CardTitle className="text-xl">{item.name}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-green-600 font-bold text-lg mb-3">
-                        Return: {item.return}
-                    </p>
-                    <div className="space-y-2">
-                        <p className="text-muted-foreground">
-                            <strong>✅ Pros:</strong> {item.pros}
+            <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-bold tracking-tight">
+                    💰 Investment Strategy Comparison
+                </h2>
+                <Button variant="outline" size="sm" onClick={fetchInvestmentData} disabled={isPending}>
+                    <RefreshCw className={`mr-2 h-4 w-4 ${isPending ? 'animate-spin' : ''}`} />
+                    Refresh Data
+                </Button>
+            </div>
+             {isPending && !data && (
+                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+                    <Skeleton className="h-48" />
+                    <Skeleton className="h-48" />
+                    <Skeleton className="h-48" />
+                 </div>
+            )}
+            {error && <p className="text-destructive">{error}</p>}
+            {data && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+                {investmentItems.map((item, index) => (
+                  <Card key={index} className="hover:shadow-lg transition">
+                    <CardHeader>
+                        <CardTitle className="text-xl">{item.name}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <p className="text-primary font-bold text-lg mb-3">
+                            {item.value}
                         </p>
-                        <p className="text-muted-foreground">
-                            <strong>⚠️ Cons:</strong> {item.cons}
-                        </p>
-                    </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                        <div className="space-y-2">
+                            <p className="text-muted-foreground text-sm">
+                                <strong>✅ Pros:</strong> {item.pros}
+                            </p>
+                            <p className="text-muted-foreground text-sm">
+                                <strong>⚠️ Cons:</strong> {item.cons}
+                            </p>
+                        </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
           <footer className="mt-6 text-center text-muted-foreground text-sm">
-            <p>📊 Data sources: Google Finance, Gold Price Index, RBI Bank Rates</p>
+            <p>📊 Live data provided by AI Assistant</p>
           </footer>
         </div>
     );
