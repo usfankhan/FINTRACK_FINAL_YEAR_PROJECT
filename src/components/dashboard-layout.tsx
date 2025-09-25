@@ -58,7 +58,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
             <Link href="/" className="flex items-center gap-2 font-semibold">
               <Logo />
-              <span className="font-headline text-lg">FrugalAI</span>
+              <span className="font-headline text-lg">FinTrack</span>
             </Link>
           </div>
           <div className="flex-1">
@@ -114,7 +114,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   className="flex items-center gap-2 text-lg font-semibold"
                 >
                   <Logo />
-                  <span className="sr-only">FrugalAI</span>
+                  <span className="sr-only">FinTrack</span>
                 </Link>
                 {navItems.map(item => (
                   <Link

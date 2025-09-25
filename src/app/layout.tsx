@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'FrugalAI',
+  title: 'FinTrack',
   description: 'Smart budgeting and expense tracking powered by AI.',
 };
 
