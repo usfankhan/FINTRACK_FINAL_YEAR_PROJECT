@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -26,20 +26,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import Logo from '@/components/logo';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { Camera } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
   salary: z.coerce.number().positive({ message: 'Salary must be a positive number.' }),
   totalBudget: z.coerce.number().positive({ message: 'Budget must be a positive number.' }),
-  profilePic: z.any().optional(),
 });
 
 export default function SignupPage() {
@@ -48,8 +44,6 @@ export default function SignupPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,22 +55,6 @@ export default function SignupPage() {
     },
   });
 
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-      form.setValue('profilePic', file);
-    }
-  };
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
@@ -84,22 +62,12 @@ export default function SignupPage() {
       const user = userCredential.user;
 
       if (user) {
-        let photoURL = '';
-        if (values.profilePic) {
-          const storage = getStorage();
-          const storageRef = ref(storage, `profilePictures/${user.uid}`);
-          await uploadBytes(storageRef, values.profilePic);
-          photoURL = await getDownloadURL(storageRef);
-          await updateProfile(user, { photoURL });
-        }
-
         const userDocRef = doc(firestore, 'users', user.uid);
         const userData = {
             id: user.uid,
             email: values.email,
             salary: values.salary,
             totalBudget: values.totalBudget,
-            photoURL: photoURL,
         };
         setDocumentNonBlocking(userDocRef, userData, { merge: true });
 
@@ -136,37 +104,6 @@ export default function SignupPage() {
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="flex justify-center mb-4">
-                <div className="relative">
-                  <Avatar className="h-24 w-24 cursor-pointer" onClick={handleAvatarClick}>
-                    <AvatarImage src={avatarPreview || undefined} alt="Profile Picture" />
-                    <AvatarFallback>
-                      <Camera className="h-8 w-8 text-muted-foreground" />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1 cursor-pointer" onClick={handleAvatarClick}>
-                    <Camera className="h-4 w-4" />
-                  </div>
-                </div>
-                <FormField
-                  control={form.control}
-                  name="profilePic"
-                  render={() => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          type="file"
-                          accept="image/*"
-                          ref={fileInputRef}
-                          className="hidden"
-                          onChange={handleFileChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
               <FormField
                 control={form.control}
                 name="email"

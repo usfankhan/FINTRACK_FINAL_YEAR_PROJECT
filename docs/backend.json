@@ -22,11 +22,6 @@
         "totalBudget": {
           "type": "number",
           "description": "The user's total budget."
-        },
-        "photoURL": {
-            "type": "string",
-            "description": "URL of the user's profile picture.",
-            "format": "uri"
         }
       },
       "required": [

@@ -2,18 +2,15 @@
 'use client';
 import type { ReactNode } from 'react';
 import {
-  Bell,
   Home,
   LineChart,
   Package,
-  PiggyBank,
   ShoppingCart,
-  Users,
   LogOut,
-  Camera,
   Settings,
   HelpCircle,
   Landmark,
+  User as UserIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -35,18 +32,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Logo from './logo';
-import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useAuth, useUser } from '@/firebase';
-import React, { useRef, useState, useEffect } from 'react';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { updateProfile } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase/provider';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useToast } from '@/hooks/use-toast';
+import React from 'react';
 
 
 const navItems = [
@@ -57,62 +45,14 @@ const navItems = [
 ];
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
   const pathname = usePathname();
   const auth = useAuth();
   const { user } = useUser();
   const router = useRouter();
-  const firestore = useFirestore();
-  const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Local state to force re-render of avatar
-  const [photoURL, setPhotoURL] = useState(user?.photoURL);
-
-  useEffect(() => {
-    setPhotoURL(user?.photoURL);
-  }, [user?.photoURL]);
-
 
   const handleLogout = async () => {
     await auth.signOut();
     router.push('/login');
-  };
-
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !user) return;
-
-    try {
-      const storage = getStorage();
-      const storageRef = ref(storage, `profilePictures/${user.uid}`);
-      await uploadBytes(storageRef, file);
-      const newPhotoURL = await getDownloadURL(storageRef);
-
-      await updateProfile(user, { photoURL: newPhotoURL });
-      
-      // Update local state immediately for instant feedback
-      setPhotoURL(newPhotoURL);
-
-      const userDocRef = doc(firestore, 'users', user.uid);
-      setDocumentNonBlocking(userDocRef, { photoURL: newPhotoURL }, { merge: true });
-
-      toast({
-        title: 'Success',
-        description: 'Profile picture updated successfully.',
-      });
-    } catch (error) {
-      console.error("Error updating profile picture:", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to update profile picture.',
-      });
-    }
   };
 
   return (
@@ -215,27 +155,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
-                <Avatar className="h-8 w-8">
-                    <AvatarImage src={photoURL || userAvatar?.imageUrl} alt="User Avatar" />
-                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
+                <UserIcon className="h-5 w-5" />
                 <span className="sr-only">Toggle user menu</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{user?.email || 'My Account'}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-               <DropdownMenuItem onSelect={handleAvatarClick}>
-                <Camera className="mr-2 h-4 w-4" />
-                Change Picture
-              </DropdownMenuItem>
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                className="hidden"
-                accept="image/*"
-              />
               <DropdownMenuItem>
                 <Settings className="mr-2 h-4 w-4" />
                 Settings
