@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -25,6 +25,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 
 
 export default function ExpensesPage() {
@@ -59,6 +61,45 @@ export default function ExpensesPage() {
     return 'Invalid Date';
   }
 
+  const handleDownloadPdf = () => {
+    if (!expenses || expenses.length === 0) {
+        toast({
+            variant: 'destructive',
+            title: 'No Expenses',
+            description: 'There are no expenses to download.',
+        });
+        return;
+    }
+
+    const doc = new jsPDF();
+    doc.text("All Expenses", 14, 16);
+
+    const tableColumn = ["Description", "Category", "Date", "Amount (₹)"];
+    const tableRows: any[] = [];
+
+    expenses.forEach(expense => {
+        const expenseData = [
+            expense.description,
+            expense.category,
+            formatDate(expense.date),
+            expense.amount.toFixed(2)
+        ];
+        tableRows.push(expenseData);
+    });
+
+    (doc as any).autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 20,
+    });
+
+    doc.save("expenses.pdf");
+    toast({
+        title: 'Download Started',
+        description: 'Your expenses PDF is being generated.',
+    });
+  };
+
   return (
     <DashboardLayout>
       <div className="flex-1 space-y-4 p-8 pt-6">
@@ -67,7 +108,12 @@ export default function ExpensesPage() {
                 <h1 className="text-3xl font-bold tracking-tight">Expenses</h1>
                 <p className="text-muted-foreground">View and manage all your transactions.</p>
             </div>
-            <AddExpenseSheet />
+            <div className='flex gap-2'>
+              <Button variant="outline" onClick={handleDownloadPdf}>
+                <Download className="mr-2 h-4 w-4" /> Download PDF
+              </Button>
+              <AddExpenseSheet />
+            </div>
         </div>
         
         <Card>
