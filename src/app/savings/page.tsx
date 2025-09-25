@@ -12,8 +12,10 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-function InvestmentComparison() {
+
+function InvestmentComparison({ onDataFetched }: { onDataFetched: (data: InvestmentDataOutput | null) => void }) {
     const [data, setData] = useState<InvestmentDataOutput | null>(null);
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
@@ -26,10 +28,12 @@ function InvestmentComparison() {
             try {
                 const result = await getInvestmentData({ ticker: searchTicker });
                 setData(result);
+                onDataFetched(result);
                 setLastFetchedTicker(searchTicker.toUpperCase());
             } catch (e) {
                 console.error(e);
                 setError('Could not fetch live investment data. Please try again.');
+                onDataFetched(null);
             }
         });
     };
@@ -50,18 +54,21 @@ function InvestmentComparison() {
         {
           name: data.stock.name,
           value: `₹${data.stock.price.toFixed(2)}`,
+          return: `≈ ${data.stock.estimatedAnnualReturn.toFixed(2)}% (est. 1Y)`,
           pros: data.stock.pros,
           cons: data.stock.cons
         },
         {
           name: data.gold.name,
           value: `₹${data.gold.price.toFixed(2)}`,
+          return: `≈ ${data.gold.estimatedAnnualReturn.toFixed(2)}% (avg. 1Y)`,
           pros: data.gold.pros,
           cons: data.gold.cons
         },
         {
           name: data.savings.name,
           value: `≈ ${data.savings.rate.toFixed(2)}% (per year)`,
+          return: `≈ ${data.savings.rate.toFixed(2)}% (per year)`,
           pros: data.savings.pros,
           cons: data.savings.cons
         }
@@ -92,9 +99,9 @@ function InvestmentComparison() {
             </div>
              {isPending && !data && (
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
-                    <Skeleton className="h-48" />
-                    <Skeleton className="h-48" />
-                    <Skeleton className="h-48" />
+                    <Skeleton className="h-52" />
+                    <Skeleton className="h-52" />
+                    <Skeleton className="h-52" />
                  </div>
             )}
             {error && <p className="text-destructive">{error}</p>}
@@ -106,8 +113,11 @@ function InvestmentComparison() {
                         <CardTitle className="text-xl">{item.name}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-primary font-bold text-lg mb-3">
+                        <p className="text-primary font-bold text-lg mb-1">
                             {item.value}
+                        </p>
+                         <p className="text-green-600 font-semibold text-md mb-3">
+                            {item.return}
                         </p>
                         <div className="space-y-2">
                             <p className="text-muted-foreground text-sm">
@@ -129,14 +139,30 @@ function InvestmentComparison() {
     );
 }
 
-function ReturnOnSavingsCalculator() {
+function ReturnOnInvestmentCalculator({ investmentData }: { investmentData: InvestmentDataOutput | null }) {
     const [principal, setPrincipal] = useState(10000);
     const [years, setYears] = useState(5);
-    const [rate] = useState(3.0); // Assuming average rate from API
+    const [strategy, setStrategy] = useState('savings');
+    
+    const getRate = () => {
+        if (!investmentData) return 0;
+        switch (strategy) {
+            case 'stock':
+                return investmentData.stock.estimatedAnnualReturn;
+            case 'gold':
+                return investmentData.gold.estimatedAnnualReturn;
+            case 'savings':
+            default:
+                return investmentData.savings.rate;
+        }
+    };
+
+    const rate = getRate();
     
     const calculateReturn = () => {
-        // Simple Interest Calculation: A = P(1 + rt)
-        const futureValue = principal * (1 + (rate / 100) * years);
+        // Compound Interest Calculation: A = P(1 + r/n)^(nt)
+        // Assuming n=1 (compounded annually)
+        const futureValue = principal * Math.pow((1 + rate / 100), years);
         return futureValue;
     };
 
@@ -146,9 +172,9 @@ function ReturnOnSavingsCalculator() {
     return (
         <Card className="mt-6">
             <CardHeader>
-                <CardTitle>Return on Savings Calculator</CardTitle>
+                <CardTitle>Return on Investment Calculator</CardTitle>
                 <CardDescription>
-                    Estimate the future value of your savings based on a simple interest model.
+                    Estimate the future value of your investment based on the selected strategy.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -172,18 +198,30 @@ function ReturnOnSavingsCalculator() {
                         />
                     </div>
                     <div className="space-y-2">
-                        <Label>Annual Interest Rate</Label>
-                        <p className="text-lg font-semibold">{rate.toFixed(2)}%</p>
+                        <Label htmlFor="strategy">Investment Strategy</Label>
+                         <Select onValueChange={setStrategy} defaultValue={strategy} disabled={!investmentData}>
+                            <SelectTrigger id="strategy">
+                                <SelectValue placeholder="Select strategy" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="savings">Savings Account</SelectItem>
+                                <SelectItem value="gold">Gold Investment</SelectItem>
+                                <SelectItem value="stock">Stock</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                 </div>
                 <div className="mt-6 pt-6 border-t">
-                    <h3 className="text-lg font-semibold">Projected Returns</h3>
+                    <div className='flex justify-between items-center'>
+                        <h3 className="text-lg font-semibold">Projected Returns</h3>
+                        <p className="text-sm text-muted-foreground">Using a rate of <span className="font-bold text-primary">{rate.toFixed(2)}%</span> annually</p>
+                    </div>
                     <div className="flex justify-between items-center mt-2">
-                        <p className="text-muted-foreground">Future Value:</p>
+                        <p className="text-muted-foreground">Future Value ({years} years):</p>
                         <p className="text-2xl font-bold text-primary">₹{totalReturn.toFixed(2)}</p>
                     </div>
                      <div className="flex justify-between items-center mt-1">
-                        <p className="text-muted-foreground">Interest Earned:</p>
+                        <p className="text-muted-foreground">Total Interest Earned:</p>
                         <p className="text-lg font-semibold text-green-600">₹{interestEarned.toFixed(2)}</p>
                     </div>
                 </div>
@@ -196,6 +234,7 @@ function ReturnOnSavingsCalculator() {
 export default function SavingsPage() {
     const { user } = useUser();
     const firestore = useFirestore();
+    const [investmentData, setInvestmentData] = useState<InvestmentDataOutput | null>(null);
 
     const expensesQuery = useMemoFirebase(() => {
         if (!user) return null;
@@ -272,9 +311,9 @@ export default function SavingsPage() {
             </CardContent>
         </Card>
         
-        <ReturnOnSavingsCalculator />
+        <ReturnOnInvestmentCalculator investmentData={investmentData} />
 
-        <InvestmentComparison />
+        <InvestmentComparison onDataFetched={setInvestmentData} />
 
       </div>
     </DashboardLayout>

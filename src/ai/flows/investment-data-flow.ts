@@ -73,12 +73,14 @@ const InvestmentDataOutputSchema = z.object({
   stock: z.object({
     name: z.string(),
     price: z.number(),
+    estimatedAnnualReturn: z.number().describe('An estimated annual return percentage for the stock, typically between 8 and 30%.'),
     pros: z.string(),
     cons: z.string(),
   }),
   gold: z.object({
     name: z.string(),
     price: z.number(),
+    estimatedAnnualReturn: z.number().describe('An estimated annual return percentage for gold, typically between 8 and 12%.'),
     pros: z.string(),
     cons: z.string(),
   }),
@@ -107,6 +109,7 @@ const prompt = ai.definePrompt({
     3. The interest rate for a standard savings account.
 
     For each item, also provide a brief, one-line summary of its pros and cons as an investment.
+    Also provide an estimated annual return percentage for the stock and for gold.
     Use the available tools to get the latest data.
     Structure the output as requested. The stock name should be "{{ticker}} Stock", the gold name "Gold Investment (per gram)", and savings name "Savings Account".`,
 });
