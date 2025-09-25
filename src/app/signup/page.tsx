@@ -50,8 +50,8 @@ export default function SignupPage() {
     defaultValues: {
       email: '',
       password: '',
-      salary: 0,
-      totalBudget: 0,
+      salary: undefined,
+      totalBudget: undefined,
     },
   });
 
