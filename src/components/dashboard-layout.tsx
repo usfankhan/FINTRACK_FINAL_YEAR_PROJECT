@@ -39,7 +39,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Logo from './logo';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useAuth, useUser } from '@/firebase';
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { updateProfile } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
@@ -66,6 +66,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Local state to force re-render of avatar
+  const [photoURL, setPhotoURL] = useState(user?.photoURL);
+
+  useEffect(() => {
+    setPhotoURL(user?.photoURL);
+  }, [user?.photoURL]);
+
+
   const handleLogout = async () => {
     await auth.signOut();
     router.push('/login');
@@ -83,19 +91,20 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       const storage = getStorage();
       const storageRef = ref(storage, `profilePictures/${user.uid}`);
       await uploadBytes(storageRef, file);
-      const photoURL = await getDownloadURL(storageRef);
+      const newPhotoURL = await getDownloadURL(storageRef);
 
-      await updateProfile(user, { photoURL });
+      await updateProfile(user, { photoURL: newPhotoURL });
+      
+      // Update local state immediately for instant feedback
+      setPhotoURL(newPhotoURL);
 
       const userDocRef = doc(firestore, 'users', user.uid);
-      setDocumentNonBlocking(userDocRef, { photoURL }, { merge: true });
+      setDocumentNonBlocking(userDocRef, { photoURL: newPhotoURL }, { merge: true });
 
       toast({
         title: 'Success',
         description: 'Profile picture updated successfully.',
       });
-      // Force a re-render or state update if necessary to show the new picture
-      router.refresh(); 
     } catch (error) {
       console.error("Error updating profile picture:", error);
       toast({
@@ -207,7 +216,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="icon" className="rounded-full">
                 <Avatar className="h-8 w-8">
-                    <AvatarImage src={user?.photoURL || userAvatar?.imageUrl} alt="User Avatar" />
+                    <AvatarImage src={photoURL || userAvatar?.imageUrl} alt="User Avatar" />
                     <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <span className="sr-only">Toggle user menu</span>
