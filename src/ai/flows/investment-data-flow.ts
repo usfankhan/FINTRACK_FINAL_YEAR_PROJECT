@@ -3,6 +3,7 @@
  * @fileOverview A flow for fetching real-time investment data.
  *
  * - getInvestmentData - A function that fetches live financial data for stocks, gold, and savings rates.
+ * - InvestmentDataInput - The input type for the getInvestmentData function.
  * - InvestmentDataOutput - The return type for the getInvestmentData function.
  */
 
@@ -11,11 +12,7 @@ import { z } from 'genkit';
 
 // Mock functions to simulate fetching real-time data
 async function fetchStockPrice(ticker: string): Promise<number> {
-  if (ticker.toUpperCase() === 'WAAREEENER') {
-    // Value from the user-provided image
-    return 3447.0; 
-  }
-  // Return a random value for other tickers for demonstration
+  // Return a random value for demonstration
   return Math.random() * 5000;
 }
 
@@ -35,7 +32,7 @@ const getStockPriceTool = ai.defineTool(
     name: 'getStockPrice',
     description: 'Returns the current market value of a stock for a given ticker symbol.',
     inputSchema: z.object({
-      ticker: z.string().describe('The ticker symbol of the stock (e.g., WAAREEENER).'),
+      ticker: z.string().describe('The ticker symbol of the stock (e.g., GOOGL, WAAREEENER).'),
     }),
     outputSchema: z.number(),
   },
@@ -66,6 +63,11 @@ const getSavingsRateTool = ai.defineTool(
   async ({ country }) => await fetchSavingsRate(country)
 );
 
+const InvestmentDataInputSchema = z.object({
+  ticker: z.string().describe('The ticker symbol for the stock.'),
+});
+export type InvestmentDataInput = z.infer<typeof InvestmentDataInputSchema>;
+
 
 const InvestmentDataOutputSchema = z.object({
   stock: z.object({
@@ -89,32 +91,34 @@ const InvestmentDataOutputSchema = z.object({
 });
 export type InvestmentDataOutput = z.infer<typeof InvestmentDataOutputSchema>;
 
-export async function getInvestmentData(): Promise<InvestmentDataOutput> {
-  return investmentDataFlow();
+export async function getInvestmentData(input: InvestmentDataInput): Promise<InvestmentDataOutput> {
+  return investmentDataFlow(input);
 }
 
 const prompt = ai.definePrompt({
   name: 'investmentDataPrompt',
+  input: { schema: InvestmentDataInputSchema },
   output: { schema: InvestmentDataOutputSchema },
   tools: [getStockPriceTool, getGoldPriceTool, getSavingsRateTool],
   prompt: `You are a financial data assistant.
     Your task is to fetch the current prices and rates for the following investments in India (currency INR):
-    1. The stock with the ticker "WAAREEENER".
+    1. The stock with the ticker "{{ticker}}".
     2. The price of gold.
     3. The interest rate for a standard savings account.
 
     For each item, also provide a brief, one-line summary of its pros and cons as an investment.
     Use the available tools to get the latest data.
-    Structure the output as requested. The names should be "WAAREEENER Stock (NSE)", "Gold Investment (per gram)", and "Savings Account".`,
+    Structure the output as requested. The stock name should be "{{ticker}} Stock", the gold name "Gold Investment (per gram)", and savings name "Savings Account".`,
 });
 
 const investmentDataFlow = ai.defineFlow(
   {
     name: 'investmentDataFlow',
+    inputSchema: InvestmentDataInputSchema,
     outputSchema: InvestmentDataOutputSchema,
   },
-  async () => {
-    const { output } = await prompt();
+  async (input) => {
+    const { output } = await prompt(input);
     return output!;
   }
 );
